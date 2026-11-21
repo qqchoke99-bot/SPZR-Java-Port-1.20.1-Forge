@@ -1,0 +1,27 @@
+# SPZR Bedrock-to-Java port plan
+
+## What is in the supplied source
+
+The uploaded `SPZR-EFX-0.2.0.0-source.zip.txt` is a ZIP archive containing SPZR 0.2.0.0. Its main runtime is C++ for Bedrock 1.26.52 on Android ARM64. Important subsystems include:
+
+- Room geometry and material analysis (`EnvironmentProbe`, `DirectionalRoomAnalysis`, `SppRoomMeasurement`, `RoomAcousticController`).
+- Per-source obstruction and low-pass/volume evaluation (`AcousticEvaluator`).
+- Reverb and echo processing through a custom OpenAL Soft loopback/EFX path, with FMOD hooks and a source-occlusion path.
+- Doppler pitch adjustment and launcher-specific feature toggles.
+
+The archive also contains a snapshot of Sound Physics Remastered Java sources, but those are upstream reference code and are not the Bedrock SPZR runtime. The Java edition implementation must target Minecraft 1.20.1 and Forge 47; Bedrock's game-memory offsets, ARM64 detours, Android preloader, and FMOD ABI are not applicable.
+
+## Port milestones
+
+1. **Forge project foundation (started):** Forge 1.20.1 / 47.2.0 / Java 17 metadata, mod entry point, and client configuration.
+2. **Portable acoustics model:** translate the SPZR material profiles, ray-based obstruction, room measurements, smoothing, and safe-value constraints into testable Java code without Minecraft dependencies.
+3. **Minecraft world adapter:** sample collision shapes/material properties on the client thread and provide bounded, cached ray queries. Never query a live `ClientLevel` from the audio thread.
+4. **Sound-source integration (initial slice implemented):** Forge's non-streaming and streaming sound-start events now snapshot positional sound data, defer block queries to the Minecraft client thread, and apply the occlusion gain to the source channel. The engine-independent model and client-level collision-shape raycaster are connected. Low-pass target values are calculated, but an actual filter is not yet attached.
+5. **Room effects:** implement and verify reverb/echo against the actual Java Edition OpenAL backend. Do not assume the Bedrock custom OpenAL loopback or FMOD master-DSP behavior transfers.
+6. **Doppler, settings, and verification:** add source velocity tracking, controls, diagnostics, and tests for wall counts, apertures, open air, caves, underwater paths, menus, and world changes.
+
+## Current behavior
+
+The Forge bootstrap and client configuration are in place. The standalone direct-occlusion model supports bounded multi-block ray traversal, non-full-block absorption, aperture/diffraction rays, independent sound-volume/low-pass toggles, underwater filtering, and conservative handling of unavailable world queries. Client sound events are connected to a `ClientLevel` collision-shape raycaster, and obstructed positional sounds receive an attenuation multiplier. Unit tests cover clear paths, a solid wall, unavailable world data, and underwater filtering.
+
+This initial integration has not been built or tested in Minecraft. The test suite is authored but could not be run in this environment because Java and Gradle are not installed. Low-pass DSP, room reverb, echo, and Doppler remain unimplemented.
