@@ -14,6 +14,7 @@ public final class SPZRConfig {
     public static final ForgeConfigSpec.BooleanValue REVERB;
     public static final ForgeConfigSpec.BooleanValue ECHO;
     public static final ForgeConfigSpec.BooleanValue DOPPLER;
+    public static final ForgeConfigSpec.BooleanValue DEBUG_LOGGING;
     public static final ForgeConfigSpec.IntValue ENVIRONMENT_UPDATE_TICKS;
     public static final ForgeConfigSpec.DoubleValue MAX_PROCESSING_DISTANCE;
 
@@ -36,6 +37,8 @@ public final class SPZRConfig {
                 .define("echo", true);
         DOPPLER = builder.comment("Enable Doppler pitch shift for moving sound sources.")
                 .define("doppler", false);
+        DEBUG_LOGGING = builder.comment("Write rate-limited sound/occlusion diagnostics to the log.")
+                .define("debugLogging", true);
         ENVIRONMENT_UPDATE_TICKS = builder.comment("Ticks between room/environment measurements.")
                 .defineInRange("environmentUpdateTicks", 10, 1, 100);
         MAX_PROCESSING_DISTANCE = builder.comment("Maximum listener-to-source distance processed.")

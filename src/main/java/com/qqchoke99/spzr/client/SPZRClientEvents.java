@@ -1,6 +1,7 @@
 package com.qqchoke99.spzr.client;
 
 import com.mojang.blaze3d.audio.Channel;
+import com.mojang.logging.LogUtils;
 import com.qqchoke99.spzr.SPZRMod;
 import com.qqchoke99.spzr.acoustics.AcousticSound;
 import com.qqchoke99.spzr.acoustics.OcclusionConfig;
@@ -17,10 +18,19 @@ import net.minecraftforge.client.event.sound.PlaySoundSourceEvent;
 import net.minecraftforge.client.event.sound.PlayStreamingSourceEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.slf4j.Logger;
+
+import java.util.concurrent.atomic.AtomicLong;
 
 /** Client-side sound event bridge. World reads are deferred onto the client thread. */
 @Mod.EventBusSubscriber(modid = SPZRMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class SPZRClientEvents {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final AtomicLong SOUND_EVENTS = new AtomicLong();
+    private static final AtomicLong EVALUATED_SOUNDS = new AtomicLong();
+    private static final AtomicLong OCCLUDED_SOUNDS = new AtomicLong();
+    private static final AtomicLong LAST_DIAGNOSTIC_NANOS = new AtomicLong();
+
     private SPZRClientEvents() {}
 
     @SubscribeEvent
@@ -34,6 +44,11 @@ public final class SPZRClientEvents {
     }
 
     private static void scheduleOcclusion(SoundInstance sound, Channel channel) {
+        long eventNumber = SOUND_EVENTS.incrementAndGet();
+        if (SPZRConfig.DEBUG_LOGGING.get() && eventNumber <= 3) {
+            LOGGER.info("SPZR sound hook received event {}: category={}, relative={}, source=({}, {}, {})",
+                    eventNumber, sound.getSource(), sound.isRelative(), sound.getX(), sound.getY(), sound.getZ());
+        }
         if (!SPZRConfig.ENABLED.get() || !SPZRConfig.OCCLUSION.get() || sound.isRelative()) return;
 
         // Forge fires these callbacks from the sound-channel executor. Copy immutable
@@ -66,11 +81,32 @@ public final class SPZRClientEvents {
 
         OcclusionResult result = OcclusionEvaluator.evaluate(
                 MinecraftAcousticWorld.INSTANCE, config, input, modes);
-        if (!result.evaluated()) return;
+        if (!result.evaluated()) {
+            reportDiagnostics(sound, false, 0.0, 1.0f, 1.0f, 0);
+            return;
+        }
 
+        EVALUATED_SOUNDS.incrementAndGet();
+        if (result.occlusion() > 1.0e-6) OCCLUDED_SOUNDS.incrementAndGet();
         float categoryVolume = minecraft.options.getSoundSourceVolume(sound.sourceCategory());
         float targetGain = sound.volume() * categoryVolume * result.directGain();
         channel.setVolume(Float.isFinite(targetGain) ? Math.max(0.0f, targetGain) : 0.0f);
+        reportDiagnostics(sound, true, result.occlusion(), result.directGain(),
+                result.lowpassCutoff(), result.rayCount());
+    }
+
+    private static void reportDiagnostics(SoundSnapshot sound, boolean evaluated, double occlusion,
+                                          float gain, float lowpass, int rays) {
+        if (!SPZRConfig.DEBUG_LOGGING.get()) return;
+        long now = System.nanoTime();
+        long previous = LAST_DIAGNOSTIC_NANOS.get();
+        if (now - previous < 5_000_000_000L || !LAST_DIAGNOSTIC_NANOS.compareAndSet(previous, now)) return;
+        LOGGER.info("SPZR occlusion: events={}, evaluated={}, occluded={}, latestEvaluated={}, " +
+                        "latestOcclusion={}, latestGain={}, lowpassTarget={}, rays={}, sourceCategory={}, " +
+                        "source=({}, {}, {})",
+                SOUND_EVENTS.get(), EVALUATED_SOUNDS.get(), OCCLUDED_SOUNDS.get(), evaluated,
+                occlusion, gain, lowpass, rays, sound.sourceCategory(),
+                sound.source().x(), sound.source().y(), sound.source().z());
     }
 
     private record SoundSnapshot(Vec3 source, float volume, SoundSource sourceCategory,
