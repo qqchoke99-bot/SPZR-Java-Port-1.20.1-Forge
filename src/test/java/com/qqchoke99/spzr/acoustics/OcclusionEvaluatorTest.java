@@ -1,0 +1,101 @@
+package com.qqchoke99.spzr.acoustics;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class OcclusionEvaluatorTest {
+    private static final OcclusionMode ALL_MODES = new OcclusionMode(true, true, true, true);
+    private static final AcousticSound SOUND = new AcousticSound(
+            new Vec3(0.5, 0.5, 0.5), new Vec3(3.5, 0.5, 0.5), false,
+            false, false, false, 1.0f, 32.0f);
+
+    @Test
+    void vanillaMaterialProfilesDistinguishGlassAndWool() {
+        AcousticWorld.MaterialAcoustics glass = BlockAcoustics.forBlock("glass", false);
+        AcousticWorld.MaterialAcoustics wool = BlockAcoustics.forBlock("white_wool", false);
+
+        assertEquals(0.1f, glass.absorption());
+        assertEquals(1.5f, wool.absorption());
+    }
+
+    @Test
+    void clearPathIsExactUnityAndUnfiltered() {
+        OcclusionResult result = OcclusionEvaluator.evaluate(new TestWorld(false, true),
+                strictConfig(), SOUND, ALL_MODES);
+
+        assertTrue(result.evaluated());
+        assertEquals(0.0, result.occlusion(), 1.0e-9);
+        assertEquals(1.0f, result.directGain());
+        assertEquals(1.0f, result.directCutoff());
+    }
+
+    @Test
+    void oneSolidWallAttenuatesAndMuffles() {
+        OcclusionResult result = OcclusionEvaluator.evaluate(new TestWorld(true, true),
+                strictConfig(), SOUND, ALL_MODES);
+
+        assertEquals(1.0, result.occlusion(), 1.0e-6);
+        assertTrue(result.directGain() < 0.2f, "one solid wall should attenuate direct sound");
+        assertTrue(result.lowpassCutoff() < 0.1f, "one wall should substantially lower the cutoff");
+        assertTrue(result.rayCount() >= 1);
+    }
+
+    @Test
+    void unavailableWorldQueryFailsClosedInsteadOfClaimingClearSound() {
+        OcclusionResult result = OcclusionEvaluator.evaluate(new TestWorld(false, false),
+                strictConfig(), SOUND, ALL_MODES);
+
+        assertTrue(result.evaluated());
+        assertEquals(0.0f, result.directGain());
+        assertEquals(0.0f, result.wallCutoff());
+    }
+
+    @Test
+    void disablingOcclusionStillAppliesUnderwaterFilter() {
+        OcclusionMode disabled = new OcclusionMode(false, false, false, false);
+        AcousticSound underwater = new AcousticSound(SOUND.source(), SOUND.listener(), false,
+                false, false, true, 1.0f, 32.0f);
+        OcclusionResult result = OcclusionEvaluator.evaluate(new TestWorld(false, true),
+                strictConfig(), underwater, disabled);
+
+        assertTrue(result.evaluated());
+        assertEquals(1.0f, result.directGain());
+        assertEquals(0.1f, result.directCutoff(), 1.0e-6f);
+        assertEquals(0, result.rayCount());
+    }
+
+    private static OcclusionConfig strictConfig() {
+        return new OcclusionConfig(true, false, true, 1.0f, 0.35f,
+                0.35f, 0.25f, 0.9f, 20, 512.0, 4.0f);
+    }
+
+    private static final class TestWorld implements AcousticWorld {
+        private static final BlockPos WALL = new BlockPos(1, 0, 0);
+        private final boolean hasWall;
+        private final boolean available;
+
+        private TestWorld(boolean hasWall, boolean available) {
+            this.hasWall = hasWall;
+            this.available = available;
+        }
+
+        @Override public boolean queriesAvailable() { return available; }
+
+        @Override
+        public RayHit raycast(Vec3 from, Vec3 to, BlockPos ignoreBlock) {
+            if (hasWall && !WALL.equals(ignoreBlock) && from.x() < 1.0 && to.x() > 1.0) {
+                return new RayHit(true, new Vec3(1.0, 0.5, 0.5),
+                        new Vec3(-1.0, 0.0, 0.0), WALL);
+            }
+            return RayHit.miss();
+        }
+
+        @Override
+        public MaterialAcoustics acousticsAt(BlockPos block) {
+            return new MaterialAcoustics(0.5f, 1.0f, false);
+        }
+
+        @Override public boolean sturdyFace(BlockPos block, Vec3 normal) { return true; }
+    }
+}
