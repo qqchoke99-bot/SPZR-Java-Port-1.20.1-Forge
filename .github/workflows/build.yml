@@ -5,7 +5,7 @@ on:
   pull_request:
 
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,4 +16,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.1.1'
-      - run: gradle test
+      - run: gradle build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spzr-forge-1.20.1
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
