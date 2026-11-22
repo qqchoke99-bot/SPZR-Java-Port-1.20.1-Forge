@@ -5,7 +5,6 @@ import com.mojang.logging.LogUtils;
 import com.qqchoke99.spzr.mixin.ChannelAccessMixin;
 import com.qqchoke99.spzr.mixin.SoundEngineAccessMixin;
 import net.minecraft.client.sounds.SoundEngine;
-import org.lwjgl.openal.AL;
 import org.lwjgl.openal.ALC10;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.EXTEfx;
@@ -39,7 +38,7 @@ public final class OpenALEfxLowPass {
         try {
             long context = ALC10.alcGetCurrentContext();
             if (context == 0L) return;
-            if (!AL.getCapabilities().AL_EXT_EFX) {
+            if (!AL10.alIsExtensionPresent("AL_EXT_EFX")) {
                 warnUnsupportedOnce("OpenAL EFX is unavailable; SPZR low-pass is bypassed on this device.");
                 return;
             }
