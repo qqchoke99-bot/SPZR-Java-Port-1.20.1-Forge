@@ -16,8 +16,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.1.1'
-      - run: gradle build
+      - name: Build mod
+        shell: bash
+        run: |
+          set +e
+          gradle build --stacktrace 2>&1 | tee gradle-build.log
+          build_status=${PIPESTATUS[0]}
+          if [ "$build_status" -ne 0 ]; then
+            {
+              echo '### Gradle failure details'
+              echo '```text'
+              tail -n 50 gradle-build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            while IFS= read -r line; do
+              echo "::error title=Gradle failure::$line"
+            done < <(grep -E 'error:|What went wrong|Could not|failed|No obfuscation|Unknown option' gradle-build.log | tail -n 5)
+          fi
+          exit "$build_status"
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: spzr-forge-1.20.1
           path: build/libs/*.jar
