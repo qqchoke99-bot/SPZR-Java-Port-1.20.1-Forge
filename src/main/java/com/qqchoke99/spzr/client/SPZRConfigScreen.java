@@ -89,7 +89,8 @@ public final class SPZRConfigScreen extends Screen {
 
     private void saveAndClose() {
         boolean reverbNeedsReload = SPZRConfig.REVERB.get() != reverbEnabled
-                || SPZRConfig.REVERB_STRENGTH.get() != reverbStrength;
+                || SPZRConfig.REVERB_STRENGTH.get() != reverbStrength
+                || SPZRConfig.RT_AUDIO_BETA.get() != rtAudioBetaEnabled;
         SPZRConfig.OCCLUSION_STRENGTH.set(occlusionStrength);
         SPZRConfig.REVERB_STRENGTH.set(reverbStrength);
         SPZRConfig.ECHO_STRENGTH.set(echoStrength);

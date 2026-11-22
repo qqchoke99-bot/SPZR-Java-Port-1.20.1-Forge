@@ -10,6 +10,9 @@ import org.slf4j.Logger;
 import javax.sound.sampled.AudioFormat;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** PCM-domain Schroeder-style reverb for backends without OpenAL EFX. */
@@ -19,13 +22,18 @@ public final class SoftwareReverbDsp {
     private static final AtomicBoolean UNSUPPORTED_FORMAT_LOGGED = new AtomicBoolean();
     private static final int MAX_INPUT_SECONDS = 10;
     private static final double[] COMB_DELAY_SECONDS = {0.0297, 0.0371, 0.0411, 0.0437};
+    // Minecraft can reuse a cached SoundBuffer for many source attachments. Retain the
+    // untouched PCM weakly so each attachment is processed from dry audio, not from the
+    // already-reverberated buffer; this also lets RT Audio respond as the room changes.
+    private static final Map<SoundBuffer, OriginalPcm> ORIGINAL_PCM =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     private SoftwareReverbDsp() {}
 
     /**
-     * Mutates a not-yet-uploaded, positional PCM buffer once, before Minecraft uploads it
-     * to OpenAL. Returns without touching streamed, relative, unsupported, or already
-     * uploaded buffers.
+     * Mutates a positional PCM buffer before each Minecraft attachment to OpenAL. Cached
+     * buffers are always reprocessed from their weakly retained dry samples. Streamed,
+     * relative, unsupported, and already-uploaded data is not touched.
      */
     public static void processBeforeUpload(SoundBuffer buffer, int sourceId) {
         if (buffer == null || sourceId == 0 || OpenALEfxRoomEffects.isEfxAvailableOnAudioThread()) return;
@@ -37,10 +45,16 @@ public final class SoftwareReverbDsp {
         ByteBuffer source = access.spzr$getData();
         AudioFormat format = access.spzr$getFormat();
         if (source == null || format == null) return;
+        OriginalPcm original;
+        synchronized (ORIGINAL_PCM) {
+            original = ORIGINAL_PCM.computeIfAbsent(buffer,
+                    ignored -> new OriginalPcm(source.duplicate().order(source.order()), format));
+        }
 
         double measuredRoomRt60 = SPZRConfig.RT_AUDIO_BETA.get()
                 ? RTAudioRoomState.measuredRt60Seconds() : Double.NaN;
-        ByteBuffer reverberated = reverberatePcm16(source, format, strength, measuredRoomRt60);
+        ByteBuffer reverberated = reverberatePcm16(original.data(), original.format(), strength,
+                measuredRoomRt60);
         if (reverberated == null) {
             if (UNSUPPORTED_FORMAT_LOGGED.compareAndSet(false, true)) {
                 LOGGER.warn("SPZR: software reverb skipped a sound buffer with an unsupported PCM format.");
@@ -151,6 +165,8 @@ public final class SoftwareReverbDsp {
             return delayed;
         }
     }
+
+    private record OriginalPcm(ByteBuffer data, AudioFormat format) {}
 
     private static final class AllPassFilter {
         private final float[] inputDelay;

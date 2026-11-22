@@ -57,6 +57,7 @@ public final class SPZRClientEvents {
         if (measuredLevel != minecraft.level || roomAnchor == null
                 || listener.subtract(roomAnchor).lengthSquared() >= 9.0) {
             ROOM_ESTIMATOR.reset();
+            RTAudioRoomState.clear();
             measuredLevel = minecraft.level;
             roomAnchor = listener;
         }
