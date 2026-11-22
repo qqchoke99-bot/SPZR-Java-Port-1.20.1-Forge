@@ -21,8 +21,10 @@ public final class SoftwareRoomEffects {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final AtomicBoolean FALLBACK_LOGGED = new AtomicBoolean();
     private static final int MAX_COPIES_PER_TICK = 48;
-    private static final int[] REVERB_DELAYS_TICKS = {1, 2, 4, 6};
-    private static final float[] REVERB_GAINS = {0.28f, 0.18f, 0.11f, 0.06f};
+    private static final int[] REVERB_DELAYS_TICKS = {1, 2, 3, 4, 5, 6, 7, 8};
+    private static final float[] REVERB_GAINS = {0.14f, 0.11f, 0.085f, 0.065f, 0.05f, 0.035f, 0.025f, 0.015f};
+    private static final float[] REVERB_PITCH_SCALES = {0.994f, 1.006f, 0.990f, 1.010f,
+            0.996f, 1.004f, 0.992f, 1.008f};
     private static final int[] ECHO_DELAYS_TICKS = {4, 9, 15};
     private static final float[] ECHO_GAINS = {0.44f, 0.28f, 0.16f};
 
@@ -59,32 +61,34 @@ public final class SoftwareRoomEffects {
         if (reverbStrength > 0) {
             for (int i = 0; i < REVERB_DELAYS_TICKS.length; i++) {
                 scheduleCopy(soundManager, original, REVERB_DELAYS_TICKS[i],
-                        REVERB_GAINS[i] * reverbStrength / 100.0f);
+                        REVERB_GAINS[i] * reverbStrength / 100.0f, REVERB_PITCH_SCALES[i]);
             }
         }
         if (echoStrength > 0) {
             for (int i = 0; i < ECHO_DELAYS_TICKS.length; i++) {
                 scheduleCopy(soundManager, original, ECHO_DELAYS_TICKS[i],
-                        ECHO_GAINS[i] * echoStrength / 100.0f);
+                        ECHO_GAINS[i] * echoStrength / 100.0f, 1.0f);
             }
         }
     }
 
     private static void scheduleCopy(SoundManager soundManager, SoundInstance original,
-                                     int delayTicks, float gain) {
+                                     int delayTicks, float gain, float pitchScale) {
         if (copiesThisTick >= MAX_COPIES_PER_TICK || gain <= 0.001f) return;
         copiesThisTick++;
-        soundManager.playDelayed(new EffectCopy(original, gain), delayTicks);
+        soundManager.playDelayed(new EffectCopy(original, gain, pitchScale), delayTicks);
     }
 
     /** Marker prevents generated reflections from recursively generating more reflections. */
     public static final class EffectCopy implements SoundInstance {
         private final SoundInstance original;
         private final float gain;
+        private final float pitchScale;
 
-        private EffectCopy(SoundInstance original, float gain) {
+        private EffectCopy(SoundInstance original, float gain, float pitchScale) {
             this.original = original;
             this.gain = gain;
+            this.pitchScale = pitchScale;
         }
 
         @Override public ResourceLocation getLocation() { return original.getLocation(); }
@@ -95,7 +99,7 @@ public final class SoftwareRoomEffects {
         @Override public boolean isRelative() { return original.isRelative(); }
         @Override public int getDelay() { return 0; }
         @Override public float getVolume() { return original.getVolume() * gain; }
-        @Override public float getPitch() { return original.getPitch(); }
+        @Override public float getPitch() { return original.getPitch() * pitchScale; }
         @Override public double getX() { return original.getX(); }
         @Override public double getY() { return original.getY(); }
         @Override public double getZ() { return original.getZ(); }

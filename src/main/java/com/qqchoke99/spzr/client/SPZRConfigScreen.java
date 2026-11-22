@@ -36,13 +36,16 @@ public final class SPZRConfigScreen extends Screen {
         int controlWidth = Math.min(145, (this.width - 48) / 2);
         int leftX = this.width / 2 - controlWidth - 4;
         int rightX = this.width / 2 + 4;
-        int controlsY = this.height / 2 + 9;
+        // Fit all controls into the usable height on small Android GUI scales as well
+        // as desktop, leaving a dedicated row for each slider and toggle.
+        int sliderStartY = Math.min(Math.max(72, this.height / 2 - 84), this.height - 166);
+        int controlsY = sliderStartY + 89;
 
-        this.addRenderableWidget(new PercentSlider(sliderX, 76, sliderWidth, 20,
+        this.addRenderableWidget(new PercentSlider(sliderX, sliderStartY, sliderWidth, 20,
                 "Occlusion strength", occlusionStrength, 200, value -> occlusionStrength = value));
-        this.addRenderableWidget(new PercentSlider(sliderX, 108, sliderWidth, 20,
+        this.addRenderableWidget(new PercentSlider(sliderX, sliderStartY + 28, sliderWidth, 20,
                 "Reverb strength", reverbStrength, 100, value -> reverbStrength = value));
-        this.addRenderableWidget(new PercentSlider(sliderX, 140, sliderWidth, 20,
+        this.addRenderableWidget(new PercentSlider(sliderX, sliderStartY + 56, sliderWidth, 20,
                 "Echo strength", echoStrength, 100, value -> echoStrength = value));
 
         this.addRenderableWidget(Button.builder(toggleText("Occlusion", occlusionEnabled), button -> {
@@ -69,7 +72,7 @@ public final class SPZRConfigScreen extends Screen {
         this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font,
-                "Without EFX, reverb and echo use a delayed-copy approximation.",
+                "Without EFX, reverb uses a soft tail; echo uses separate delayed repeats.",
                 this.width / 2, 48, 0xA0A0A0);
     }
 
