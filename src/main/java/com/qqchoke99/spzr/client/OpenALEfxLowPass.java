@@ -6,7 +6,7 @@ import com.qqchoke99.spzr.mixin.ChannelAccessMixin;
 import org.lwjgl.openal.AL;
 import org.lwjgl.openal.ALC10;
 import org.lwjgl.openal.AL10;
-import org.lwjgl.openal.EFX10;
+import org.lwjgl.openal.EXTEfx;
 import org.slf4j.Logger;
 
 import java.util.HashMap;
@@ -29,7 +29,7 @@ public final class OpenALEfxLowPass {
     public static void setHighFrequencyGain(Channel channel, float gain) {
         if (channel == null || !(channel instanceof ChannelAccessMixin access)) return;
         float safeGain = Float.isFinite(gain) ? Math.max(0.0f, Math.min(gain, 1.0f)) : 1.0f;
-        access.spzr$executeOnAudioThread(() -> applyOnAudioThread(access, safeGain));
+        access.spzr$getAudioExecutor().execute(() -> applyOnAudioThread(access, safeGain));
     }
 
     private static void applyOnAudioThread(ChannelAccessMixin channel, float highFrequencyGain) {
@@ -52,19 +52,19 @@ public final class OpenALEfxLowPass {
             Integer filter = FILTERS_BY_SOURCE.get(source);
             if (filter == null) {
                 if (highFrequencyGain >= 0.9999f) return;
-                int created = EFX10.alGenFilters();
+                int created = EXTEfx.alGenFilters();
                 if (created == 0) {
                     warnUnsupportedOnce("OpenAL could not allocate an EFX low-pass filter.");
                     return;
                 }
-                EFX10.alFilteri(created, EFX10.AL_FILTER_TYPE, EFX10.AL_FILTER_LOWPASS);
-                EFX10.alFilterf(created, EFX10.AL_LOWPASS_GAIN, 1.0f);
+                EXTEfx.alFilteri(created, EXTEfx.AL_FILTER_TYPE, EXTEfx.AL_FILTER_LOWPASS);
+                EXTEfx.alFilterf(created, EXTEfx.AL_LOWPASS_GAIN, 1.0f);
                 filter = created;
                 FILTERS_BY_SOURCE.put(source, filter);
             }
 
-            EFX10.alFilterf(filter, EFX10.AL_LOWPASS_GAINHF, highFrequencyGain);
-            AL10.alSourcei(source, EFX10.AL_DIRECT_FILTER, filter);
+            EXTEfx.alFilterf(filter, EXTEfx.AL_LOWPASS_GAINHF, highFrequencyGain);
+            AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, filter);
         } catch (RuntimeException exception) {
             warnUnsupportedOnce("Could not apply OpenAL EFX low-pass: " + exception.getClass().getSimpleName());
         }
