@@ -77,7 +77,7 @@ public final class SPZRClientEvents {
                 sound.blockCategory(), sound.ambient(), minecraft.player.isUnderWater(),
                 1.0f, 16.0f);
         OcclusionConfig config = new OcclusionConfig(
-                SPZRConfig.ENABLED.get(), false, false, 1.0f,
+                SPZRConfig.ENABLED.get(), false, false, 2.0f,
                 0.35f, 0.35f, 0.25f, 0.9f, 20,
                 SPZRConfig.MAX_PROCESSING_DISTANCE.get(), 4.0f);
         OcclusionMode modes = new OcclusionMode(SPZRConfig.OCCLUSION.get(),

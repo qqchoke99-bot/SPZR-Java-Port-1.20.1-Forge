@@ -15,7 +15,7 @@ public record OcclusionConfig(
         float soundDistanceAllowance) {
 
     public static OcclusionConfig defaults() {
-        return new OcclusionConfig(true, false, false, 1.0f, 0.35f, 0.35f,
+        return new OcclusionConfig(true, false, false, 2.0f, 0.35f, 0.35f,
                 0.25f, 0.9f, 20, 512.0, 4.0f);
     }
 

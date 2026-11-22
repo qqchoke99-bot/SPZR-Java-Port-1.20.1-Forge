@@ -36,7 +36,7 @@ class OcclusionEvaluatorTest {
                 strictConfig(), SOUND, ALL_MODES);
 
         assertEquals(1.0, result.occlusion(), 1.0e-6);
-        assertTrue(result.directGain() < 0.2f, "one solid wall should attenuate direct sound");
+        assertTrue(result.directGain() < 0.02f, "one solid wall should strongly attenuate direct sound");
         assertTrue(result.lowpassCutoff() < 0.1f, "one wall should substantially lower the cutoff");
         assertTrue(result.rayCount() >= 1);
     }
@@ -66,7 +66,7 @@ class OcclusionEvaluatorTest {
     }
 
     private static OcclusionConfig strictConfig() {
-        return new OcclusionConfig(true, false, true, 1.0f, 0.35f,
+        return new OcclusionConfig(true, false, true, 2.0f, 0.35f,
                 0.35f, 0.25f, 0.9f, 20, 512.0, 4.0f);
     }
 
