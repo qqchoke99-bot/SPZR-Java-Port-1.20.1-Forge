@@ -1,0 +1,125 @@
+package com.qqchoke99.spzr.client;
+
+import com.qqchoke99.spzr.config.SPZRConfig;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/** In-game Forge config screen for SPZR's audio toggles and intensity controls. */
+public final class SPZRConfigScreen extends Screen {
+    private final Screen parent;
+    private int occlusionStrength;
+    private int reverbStrength;
+    private int echoStrength;
+    private boolean occlusionEnabled;
+    private boolean reverbEnabled;
+    private boolean echoEnabled;
+
+    public SPZRConfigScreen(Screen parent) {
+        super(Component.literal("Sound Physics Zero Remastered"));
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        occlusionStrength = SPZRConfig.OCCLUSION_STRENGTH.get();
+        reverbStrength = SPZRConfig.REVERB_STRENGTH.get();
+        echoStrength = SPZRConfig.ECHO_STRENGTH.get();
+        occlusionEnabled = SPZRConfig.OCCLUSION.get();
+        reverbEnabled = SPZRConfig.REVERB.get();
+        echoEnabled = SPZRConfig.ECHO.get();
+
+        int sliderWidth = Math.min(300, this.width - 40);
+        int sliderX = (this.width - sliderWidth) / 2;
+        int controlWidth = Math.min(145, (this.width - 48) / 2);
+        int leftX = this.width / 2 - controlWidth - 4;
+        int rightX = this.width / 2 + 4;
+        int controlsY = this.height / 2 + 9;
+
+        this.addRenderableWidget(new PercentSlider(sliderX, 76, sliderWidth, 20,
+                "Occlusion strength", occlusionStrength, 200, value -> occlusionStrength = value));
+        this.addRenderableWidget(new PercentSlider(sliderX, 108, sliderWidth, 20,
+                "Reverb strength", reverbStrength, 100, value -> reverbStrength = value));
+        this.addRenderableWidget(new PercentSlider(sliderX, 140, sliderWidth, 20,
+                "Echo strength", echoStrength, 100, value -> echoStrength = value));
+
+        this.addRenderableWidget(Button.builder(toggleText("Occlusion", occlusionEnabled), button -> {
+            occlusionEnabled = !occlusionEnabled;
+            button.setMessage(toggleText("Occlusion", occlusionEnabled));
+        }).bounds(leftX, controlsY, controlWidth, 20).build());
+        this.addRenderableWidget(Button.builder(toggleText("Reverb", reverbEnabled), button -> {
+            reverbEnabled = !reverbEnabled;
+            button.setMessage(toggleText("Reverb", reverbEnabled));
+        }).bounds(rightX, controlsY, controlWidth, 20).build());
+        this.addRenderableWidget(Button.builder(toggleText("Echo", echoEnabled), button -> {
+            echoEnabled = !echoEnabled;
+            button.setMessage(toggleText("Echo", echoEnabled));
+        }).bounds(leftX, controlsY + 25, controlWidth, 20).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("Done"), button -> saveAndClose())
+                .bounds(rightX, controlsY + 25, controlWidth, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Cancel"), button -> closeWithoutSaving())
+                .bounds(this.width / 2 - 75, this.height - 30, 150, 20).build());
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.drawCenteredString(this.font,
+                "EFX reverb and echo require audio-backend support.",
+                this.width / 2, 48, 0xA0A0A0);
+    }
+
+    @Override
+    public void onClose() {
+        closeWithoutSaving();
+    }
+
+    private void saveAndClose() {
+        SPZRConfig.OCCLUSION_STRENGTH.set(occlusionStrength);
+        SPZRConfig.REVERB_STRENGTH.set(reverbStrength);
+        SPZRConfig.ECHO_STRENGTH.set(echoStrength);
+        SPZRConfig.OCCLUSION.set(occlusionEnabled);
+        SPZRConfig.REVERB.set(reverbEnabled);
+        SPZRConfig.ECHO.set(echoEnabled);
+        SPZRConfig.SPEC.save();
+        this.minecraft.setScreen(parent);
+    }
+
+    private void closeWithoutSaving() {
+        this.minecraft.setScreen(parent);
+    }
+
+    private static Component toggleText(String name, boolean enabled) {
+        return Component.literal(name + ": " + (enabled ? "On" : "Off"));
+    }
+
+    private static final class PercentSlider extends AbstractSliderButton {
+        private final String label;
+        private final int maximum;
+        private final java.util.function.IntConsumer onChange;
+
+        private PercentSlider(int x, int y, int width, int height, String label,
+                              int initialValue, int maximum, java.util.function.IntConsumer onChange) {
+            super(x, y, width, height, Component.empty(), Math.max(0, Math.min(maximum, initialValue)) / (double) maximum);
+            this.label = label;
+            this.maximum = maximum;
+            this.onChange = onChange;
+            updateMessage();
+        }
+
+        @Override
+        protected void updateMessage() {
+            int value = (int) Math.round(this.value * maximum);
+            setMessage(Component.literal(label + ": " + value + "%"));
+        }
+
+        @Override
+        protected void applyValue() {
+            onChange.accept((int) Math.round(this.value * maximum));
+        }
+    }
+}
