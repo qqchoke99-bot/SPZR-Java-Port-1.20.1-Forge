@@ -57,7 +57,7 @@ public final class OpenALEfxRoomEffects {
             long context = ALC10.alcGetCurrentContext();
             if (context == 0L) return;
             if (!AL10.alIsExtensionPresent("AL_EXT_EFX")) {
-                warnUnsupportedOnce("OpenAL EFX is unavailable; SPZR uses its software reflection fallback for reverb and echo.");
+                warnUnsupportedOnce("OpenAL EFX is unavailable; SPZR uses PCM software reverb and delayed-copy echo.");
                 return;
             }
             if (context != effectContext) {

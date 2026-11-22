@@ -72,7 +72,7 @@ public final class SPZRConfigScreen extends Screen {
         this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font,
-                "Without EFX, reverb uses a soft tail; echo uses separate delayed repeats.",
+                "No EFX: PCM reverb + delayed-copy echo.",
                 this.width / 2, 48, 0xA0A0A0);
     }
 
@@ -82,6 +82,8 @@ public final class SPZRConfigScreen extends Screen {
     }
 
     private void saveAndClose() {
+        boolean reverbNeedsReload = SPZRConfig.REVERB.get() != reverbEnabled
+                || SPZRConfig.REVERB_STRENGTH.get() != reverbStrength;
         SPZRConfig.OCCLUSION_STRENGTH.set(occlusionStrength);
         SPZRConfig.REVERB_STRENGTH.set(reverbStrength);
         SPZRConfig.ECHO_STRENGTH.set(echoStrength);
@@ -89,6 +91,9 @@ public final class SPZRConfigScreen extends Screen {
         SPZRConfig.REVERB.set(reverbEnabled);
         SPZRConfig.ECHO.set(echoEnabled);
         SPZRConfig.SPEC.save();
+        if (reverbNeedsReload && this.minecraft != null) {
+            this.minecraft.getSoundManager().reload();
+        }
         this.minecraft.setScreen(parent);
     }
 

@@ -6,6 +6,8 @@
   "refmap": "spzr.refmap.json",
   "client": [
     "ChannelAccessMixin",
+    "ChannelSoundBufferMixin",
+    "SoundBufferAccessMixin",
     "SoundEngineAccessMixin"
   ],
   "injectors": {

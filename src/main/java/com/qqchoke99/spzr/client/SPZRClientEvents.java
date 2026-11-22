@@ -57,7 +57,7 @@ public final class SPZRClientEvents {
         OpenALEfxRoomEffects.setStrengths(engine, channel, reverbStrength, echoStrength);
         if (positionalEffectsEnabled && !(sound instanceof SoftwareRoomEffects.EffectCopy)
                 && !OpenALEfxRoomEffects.isEfxAvailableOnAudioThread()) {
-            SoftwareRoomEffects.schedule(sound, reverbStrength, echoStrength);
+            SoftwareRoomEffects.scheduleEcho(sound, echoStrength);
         }
         long eventNumber = SOUND_EVENTS.incrementAndGet();
         if (SPZRConfig.DEBUG_LOGGING.get() && eventNumber <= 3) {
