@@ -3,6 +3,8 @@ package com.qqchoke99.spzr.client;
 import com.mojang.blaze3d.audio.Channel;
 import com.mojang.logging.LogUtils;
 import com.qqchoke99.spzr.mixin.ChannelAccessMixin;
+import com.qqchoke99.spzr.mixin.SoundEngineAccessMixin;
+import net.minecraft.client.sounds.SoundEngine;
 import org.lwjgl.openal.AL;
 import org.lwjgl.openal.ALC10;
 import org.lwjgl.openal.AL10;
@@ -26,10 +28,11 @@ public final class OpenALEfxLowPass {
      * Requests a normalized high-frequency gain (0 = strongly muffled, 1 = bypass).
      * All native OpenAL work is dispatched through the channel's audio executor.
      */
-    public static void setHighFrequencyGain(Channel channel, float gain) {
-        if (channel == null || !(channel instanceof ChannelAccessMixin access)) return;
+    public static void setHighFrequencyGain(SoundEngine engine, Channel channel, float gain) {
+        if (engine == null || channel == null || !(channel instanceof ChannelAccessMixin access)
+                || !(engine instanceof SoundEngineAccessMixin soundEngineAccess)) return;
         float safeGain = Float.isFinite(gain) ? Math.max(0.0f, Math.min(gain, 1.0f)) : 1.0f;
-        access.spzr$getAudioExecutor().execute(() -> applyOnAudioThread(access, safeGain));
+        soundEngineAccess.spzr$getAudioExecutor().execute(() -> applyOnAudioThread(access, safeGain));
     }
 
     private static void applyOnAudioThread(ChannelAccessMixin channel, float highFrequencyGain) {

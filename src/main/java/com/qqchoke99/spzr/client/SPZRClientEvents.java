@@ -10,7 +10,9 @@ import com.qqchoke99.spzr.acoustics.OcclusionMode;
 import com.qqchoke99.spzr.acoustics.OcclusionResult;
 import com.qqchoke99.spzr.acoustics.Vec3;
 import com.qqchoke99.spzr.config.SPZRConfig;
+import com.qqchoke99.spzr.mixin.SoundEngineAccessMixin;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraftforge.api.distmarker.Dist;
@@ -35,18 +37,18 @@ public final class SPZRClientEvents {
 
     @SubscribeEvent
     public static void onPlaySound(PlaySoundSourceEvent event) {
-        scheduleOcclusion(event.getSound(), event.getChannel());
+        scheduleOcclusion(event.getEngine(), event.getSound(), event.getChannel());
     }
 
     @SubscribeEvent
     public static void onPlayStreamingSound(PlayStreamingSourceEvent event) {
-        scheduleOcclusion(event.getSound(), event.getChannel());
+        scheduleOcclusion(event.getEngine(), event.getSound(), event.getChannel());
     }
 
-    private static void scheduleOcclusion(SoundInstance sound, Channel channel) {
+    private static void scheduleOcclusion(SoundEngine engine, SoundInstance sound, Channel channel) {
         // Channel sources are pooled; reset the previous sound's filter immediately so
         // UI/relative sounds and sounds outside our processing range remain dry.
-        OpenALEfxLowPass.setHighFrequencyGain(channel, 1.0f);
+        OpenALEfxLowPass.setHighFrequencyGain(engine, channel, 1.0f);
         long eventNumber = SOUND_EVENTS.incrementAndGet();
         if (SPZRConfig.DEBUG_LOGGING.get() && eventNumber <= 3) {
             LOGGER.info("SPZR sound hook received event {}: category={}, relative={}, source=({}, {}, {})",
@@ -62,10 +64,10 @@ public final class SPZRClientEvents {
                 sound.getSource() == SoundSource.BLOCKS,
                 sound.getSource() == SoundSource.AMBIENT,
                 sound.isRelative());
-        Minecraft.getInstance().execute(() -> applyOcclusion(snapshot, channel));
+        Minecraft.getInstance().execute(() -> applyOcclusion(engine, snapshot, channel));
     }
 
-    private static void applyOcclusion(SoundSnapshot sound, Channel channel) {
+    private static void applyOcclusion(SoundEngine engine, SoundSnapshot sound, Channel channel) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null || sound.relative()) return;
 
@@ -93,8 +95,13 @@ public final class SPZRClientEvents {
         if (result.occlusion() > 1.0e-6) OCCLUDED_SOUNDS.incrementAndGet();
         float categoryVolume = minecraft.options.getSoundSourceVolume(sound.sourceCategory());
         float targetGain = sound.volume() * categoryVolume * result.directGain();
-        channel.setVolume(Float.isFinite(targetGain) ? Math.max(0.0f, targetGain) : 0.0f);
-        OpenALEfxLowPass.setHighFrequencyGain(channel,
+        float safeTargetGain = Float.isFinite(targetGain) ? Math.max(0.0f, targetGain) : 0.0f;
+        if (engine instanceof SoundEngineAccessMixin audioEngine) {
+            audioEngine.spzr$getAudioExecutor().execute(() -> channel.setVolume(safeTargetGain));
+        } else {
+            channel.setVolume(safeTargetGain);
+        }
+        OpenALEfxLowPass.setHighFrequencyGain(engine, channel,
                 SPZRConfig.OCCLUSION_LOWPASS.get() ? result.directCutoff() : 1.0f);
         reportDiagnostics(sound, true, result.occlusion(), result.directGain(),
                 result.lowpassCutoff(), result.rayCount());
