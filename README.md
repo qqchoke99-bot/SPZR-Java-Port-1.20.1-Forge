@@ -17,4 +17,4 @@ Use a Java 17 JDK and Gradle, then run `gradle build`. The ForgeGradle plugin do
 
 The repository has the Forge mod bootstrap/client configuration, an engine-independent Java implementation of SPZR's direct-occlusion calculation, a client-world raycast adapter, and Forge sound-start handlers that apply obstruction gain to positional sounds. The Bedrock implementation's native hooks, FMOD bridge, OpenAL Soft loopback device, and LeviLauncher menu ABI cannot be used in Java Edition as-is.
 
-This is an early, unverified vertical slice: low-pass filtering, room reverb, echo, and Doppler are not yet connected to the Java sound engine, and the current changes still need a Java 17/Forge build and in-game testing. See [`docs/PORTING.md`](docs/PORTING.md) for the feature inventory and milestones.
+This is an early, unverified vertical slice. Direct occlusion is working in-game; a guarded OpenAL EFX low-pass path is now being added and will bypass safely when EFX is unavailable. Room reverb, echo, and Doppler still need their Java sound-engine implementations. See [`docs/PORTING.md`](docs/PORTING.md) for the feature inventory and milestones.

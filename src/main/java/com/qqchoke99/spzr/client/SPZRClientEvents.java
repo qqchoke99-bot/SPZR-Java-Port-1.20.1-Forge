@@ -44,6 +44,9 @@ public final class SPZRClientEvents {
     }
 
     private static void scheduleOcclusion(SoundInstance sound, Channel channel) {
+        // Channel sources are pooled; reset the previous sound's filter immediately so
+        // UI/relative sounds and sounds outside our processing range remain dry.
+        OpenALEfxLowPass.setHighFrequencyGain(channel, 1.0f);
         long eventNumber = SOUND_EVENTS.incrementAndGet();
         if (SPZRConfig.DEBUG_LOGGING.get() && eventNumber <= 3) {
             LOGGER.info("SPZR sound hook received event {}: category={}, relative={}, source=({}, {}, {})",
@@ -91,6 +94,8 @@ public final class SPZRClientEvents {
         float categoryVolume = minecraft.options.getSoundSourceVolume(sound.sourceCategory());
         float targetGain = sound.volume() * categoryVolume * result.directGain();
         channel.setVolume(Float.isFinite(targetGain) ? Math.max(0.0f, targetGain) : 0.0f);
+        OpenALEfxLowPass.setHighFrequencyGain(channel,
+                SPZRConfig.OCCLUSION_LOWPASS.get() ? result.directCutoff() : 1.0f);
         reportDiagnostics(sound, true, result.occlusion(), result.directGain(),
                 result.lowpassCutoff(), result.rayCount());
     }

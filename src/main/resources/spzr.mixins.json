@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.qqchoke99.spzr.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "spzr.refmap.json",
+  "client": [
+    "ChannelAccessMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
