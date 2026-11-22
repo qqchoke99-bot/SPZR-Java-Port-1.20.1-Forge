@@ -38,7 +38,9 @@ public final class SoftwareReverbDsp {
         AudioFormat format = access.spzr$getFormat();
         if (source == null || format == null) return;
 
-        ByteBuffer reverberated = reverberatePcm16(source, format, strength);
+        double measuredRoomRt60 = SPZRConfig.RT_AUDIO_BETA.get()
+                ? RTAudioRoomState.measuredRt60Seconds() : Double.NaN;
+        ByteBuffer reverberated = reverberatePcm16(source, format, strength, measuredRoomRt60);
         if (reverberated == null) {
             if (UNSUPPORTED_FORMAT_LOGGED.compareAndSet(false, true)) {
                 LOGGER.warn("SPZR: software reverb skipped a sound buffer with an unsupported PCM format.");
@@ -54,6 +56,11 @@ public final class SoftwareReverbDsp {
 
     /** Pure PCM processor shared with tests; returns null when strength/format is unsupported. */
     static ByteBuffer reverberatePcm16(ByteBuffer source, AudioFormat format, int strengthPercent) {
+        return reverberatePcm16(source, format, strengthPercent, Double.NaN);
+    }
+
+    static ByteBuffer reverberatePcm16(ByteBuffer source, AudioFormat format, int strengthPercent,
+                                       double measuredRoomRt60Seconds) {
         int strengthValue = Math.max(0, Math.min(100, strengthPercent));
         if (strengthValue == 0 || source == null || format == null
                 || !AudioFormat.Encoding.PCM_SIGNED.equals(format.getEncoding())
@@ -73,6 +80,10 @@ public final class SoftwareReverbDsp {
 
         double strength = strengthValue / 100.0;
         double rt60Seconds = 0.30 + 1.50 * strength;
+        if (Double.isFinite(measuredRoomRt60Seconds) && measuredRoomRt60Seconds > 0.0) {
+            double measured = Math.max(0.30, Math.min(measuredRoomRt60Seconds, 2.10));
+            rt60Seconds = 0.30 + (measured - 0.30) * Math.sqrt(strength);
+        }
         int tailFrames = Math.min(sampleRate * 2,
                 (int) Math.ceil(sampleRate * (0.20 + 1.80 * strength)));
         int totalFrames = originalFrames + tailFrames;

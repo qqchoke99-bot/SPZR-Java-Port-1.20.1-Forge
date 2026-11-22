@@ -42,6 +42,18 @@ class OcclusionEvaluatorTest {
     }
 
     @Test
+    void independentApertureRaysReduceOcclusionWhenAnOffsetPathFindsAOpening() {
+        OcclusionConfig apertureConfig = new OcclusionConfig(true, false, false, 2.0f, 0.35f,
+                0.75f, 0.25f, 0.9f, 20, 512.0, 4.0f);
+        OcclusionResult result = OcclusionEvaluator.evaluate(new ApertureWorld(), apertureConfig,
+                SOUND, ALL_MODES);
+
+        assertTrue(result.occlusion() > 0.0);
+        assertTrue(result.occlusion() < 1.0,
+                "an offset ray through the modeled opening should reduce, but not erase, obstruction");
+    }
+
+    @Test
     void zeroAbsorptionStrengthDisablesAttenuationWithoutDisablingTracing() {
         OcclusionConfig noStrength = new OcclusionConfig(true, false, true, 0.0f, 0.35f,
                 0.35f, 0.25f, 0.9f, 20, 512.0, 4.0f);
@@ -81,6 +93,27 @@ class OcclusionEvaluatorTest {
     private static OcclusionConfig strictConfig() {
         return new OcclusionConfig(true, false, true, 2.0f, 0.35f,
                 0.35f, 0.25f, 0.9f, 20, 512.0, 4.0f);
+    }
+
+    private static final class ApertureWorld implements AcousticWorld {
+        @Override public boolean queriesAvailable() { return true; }
+
+        @Override
+        public RayHit raycast(Vec3 from, Vec3 to, BlockPos ignored) {
+            double dx = to.x() - from.x();
+            if (Math.abs(dx) < 1.0e-9) return RayHit.miss();
+            double t = (1.0 - from.x()) / dx;
+            if (t <= 0.0 || t >= 1.0) return RayHit.miss();
+            double y = from.y() + (to.y() - from.y()) * t;
+            if (y > 0.64) return RayHit.miss(); // opening in the upper portion of the wall
+            return new RayHit(true, new Vec3(1.0, y, 0.5), new Vec3(-1.0, 0.0, 0.0),
+                    new BlockPos(1, 0, 0));
+        }
+
+        @Override public MaterialAcoustics acousticsAt(BlockPos block) {
+            return new MaterialAcoustics(0.5f, 1.0f, false);
+        }
+        @Override public boolean sturdyFace(BlockPos block, Vec3 normal) { return true; }
     }
 
     private static final class TestWorld implements AcousticWorld {

@@ -34,8 +34,13 @@ public final class MinecraftAcousticWorld implements AcousticWorld {
 
         net.minecraft.world.phys.Vec3 start = new net.minecraft.world.phys.Vec3(from.x(), from.y(), from.z());
         net.minecraft.world.phys.Vec3 end = new net.minecraft.world.phys.Vec3(to.x(), to.y(), to.z());
-        net.minecraft.world.phys.Vec3 rayStep = end.subtract(start).normalize().scale(1.0e-4);
-        for (int attempt = 0; attempt < 8; attempt++) {
+        net.minecraft.world.phys.Vec3 direction = end.subtract(start).normalize();
+        if (direction.lengthSqr() < 1.0e-12) return RayHit.miss();
+        // ClipContext correctly tests actual VoxelShapes (slabs, panes, stairs, etc.). If
+        // the first collision is the explicitly ignored endpoint cell, advance to the far
+        // face of that whole cell; nudging by 1e-4 can leave the start inside its shape and
+        // repeatedly return the same hit until the old eight-attempt guard gives up.
+        for (int attempt = 0; attempt < 4; attempt++) {
             BlockHitResult hit = level.clip(new ClipContext(start, end,
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
             if (hit.getType() != HitResult.Type.BLOCK) return RayHit.miss();
@@ -49,8 +54,15 @@ public final class MinecraftAcousticWorld implements AcousticWorld {
                         new Vec3(face.getStepX(), face.getStepY(), face.getStepZ()),
                         new BlockPos(hitPos.getX(), hitPos.getY(), hitPos.getZ()));
             }
-            // Skip the ray's previous block without losing any later wall hits.
-            start = hit.getLocation().add(rayStep);
+            net.minecraft.world.phys.Vec3 point = hit.getLocation();
+            double exitDistance = distanceToBlockExit(point, direction, hitPos);
+            if (!Double.isFinite(exitDistance)) return RayHit.miss();
+            double progress = Math.max(exitDistance, 1.0e-5) + 1.0e-4;
+            net.minecraft.world.phys.Vec3 next = point.add(direction.scale(progress));
+            if (next.distanceToSqr(start) <= 1.0e-12 || next.distanceToSqr(end) >= start.distanceToSqr(end)) {
+                return RayHit.miss();
+            }
+            start = next;
         }
         return RayHit.miss();
     }
@@ -77,6 +89,19 @@ public final class MinecraftAcousticWorld implements AcousticWorld {
         net.minecraft.core.BlockPos minecraftPos = new net.minecraft.core.BlockPos(
                 position.x(), position.y(), position.z());
         return level.getBlockState(minecraftPos).isFaceSturdy(level, minecraftPos, direction);
+    }
+
+    private static double distanceToBlockExit(net.minecraft.world.phys.Vec3 point,
+                                              net.minecraft.world.phys.Vec3 direction,
+                                              net.minecraft.core.BlockPos block) {
+        double exit = Double.POSITIVE_INFINITY;
+        if (direction.x > 1.0e-12) exit = Math.min(exit, (block.getX() + 1.0 - point.x) / direction.x);
+        else if (direction.x < -1.0e-12) exit = Math.min(exit, (block.getX() - point.x) / direction.x);
+        if (direction.y > 1.0e-12) exit = Math.min(exit, (block.getY() + 1.0 - point.y) / direction.y);
+        else if (direction.y < -1.0e-12) exit = Math.min(exit, (block.getY() - point.y) / direction.y);
+        if (direction.z > 1.0e-12) exit = Math.min(exit, (block.getZ() + 1.0 - point.z) / direction.z);
+        else if (direction.z < -1.0e-12) exit = Math.min(exit, (block.getZ() - point.z) / direction.z);
+        return exit >= 0.0 && Double.isFinite(exit) ? exit : Double.NaN;
     }
 
     private static Direction directionFor(Vec3 normal) {

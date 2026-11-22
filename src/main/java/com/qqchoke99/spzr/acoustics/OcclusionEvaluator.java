@@ -57,14 +57,21 @@ public final class OcclusionEvaluator {
                         : config.occlusionVariation();
                 double best = primary;
                 if (variation > 0.0) {
-                    for (int x : new int[]{-1, 1}) {
-                        for (int y : new int[]{-1, 1}) {
-                            for (int z : new int[]{-1, 1}) {
-                                Vec3 offset = new Vec3(variation * x, variation * y, variation * z);
-                                best = Math.min(best, trace(world, config,
-                                        sound.source().add(offset), sound.listener().add(offset), counter));
-                            }
-                        }
+                    Vec3 forward = delta.normalized();
+                    Vec3 reference = Math.abs(forward.y()) < 0.9
+                            ? new Vec3(0.0, 1.0, 0.0) : new Vec3(1.0, 0.0, 0.0);
+                    Vec3 tangent = cross(forward, reference).normalized();
+                    Vec3 bitangent = cross(forward, tangent).normalized();
+                    // Probe a small aperture at both ends of the path. Moving both ends by
+                    // the same vector preserves the ray direction and misses thin doorways;
+                    // independently offset endpoints also tests oblique paths through gaps.
+                    Vec3[] lateral = {tangent, tangent.scale(-1), bitangent, bitangent.scale(-1)};
+                    for (Vec3 side : lateral) {
+                        Vec3 offset = side.scale(variation);
+                        best = Math.min(best, trace(world, config, sound.source().add(offset),
+                                sound.listener(), counter));
+                        best = Math.min(best, trace(world, config, sound.source(),
+                                sound.listener().add(offset), counter));
                     }
                 }
                 // A side ray through an opening reduces obstruction, but never makes a
@@ -97,6 +104,12 @@ public final class OcclusionEvaluator {
         float directGain = clamp01(sound.directGainScale() * wallGain * volumeGain);
         return new OcclusionResult(true, effectiveOcclusion, wallCutoff, lowpass,
                 directGain, clamp01(directCutoff), counter.rays);
+    }
+
+    private static Vec3 cross(Vec3 a, Vec3 b) {
+        return new Vec3(a.y() * b.z() - a.z() * b.y(),
+                a.z() * b.x() - a.x() * b.z(),
+                a.x() * b.y() - a.y() * b.x());
     }
 
     private static double trace(AcousticWorld world, OcclusionConfig config, Vec3 from,

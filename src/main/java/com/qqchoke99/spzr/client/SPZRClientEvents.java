@@ -8,6 +8,7 @@ import com.qqchoke99.spzr.acoustics.OcclusionConfig;
 import com.qqchoke99.spzr.acoustics.OcclusionEvaluator;
 import com.qqchoke99.spzr.acoustics.OcclusionMode;
 import com.qqchoke99.spzr.acoustics.OcclusionResult;
+import com.qqchoke99.spzr.acoustics.RoomGeometryEstimator;
 import com.qqchoke99.spzr.acoustics.Vec3;
 import com.qqchoke99.spzr.config.SPZRConfig;
 import com.qqchoke99.spzr.mixin.SoundEngineAccessMixin;
@@ -18,6 +19,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.sound.PlaySoundSourceEvent;
 import net.minecraftforge.client.event.sound.PlayStreamingSourceEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.slf4j.Logger;
@@ -32,8 +34,39 @@ public final class SPZRClientEvents {
     private static final AtomicLong EVALUATED_SOUNDS = new AtomicLong();
     private static final AtomicLong OCCLUDED_SOUNDS = new AtomicLong();
     private static final AtomicLong LAST_DIAGNOSTIC_NANOS = new AtomicLong();
+    private static final RoomGeometryEstimator ROOM_ESTIMATOR = new RoomGeometryEstimator();
+    private static net.minecraft.client.multiplayer.ClientLevel measuredLevel;
+    private static Vec3 roomAnchor;
 
     private SPZRClientEvents() {}
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!SPZRConfig.ENABLED.get() || !SPZRConfig.REVERB.get()
+                || !SPZRConfig.RT_AUDIO_BETA.get() || minecraft.level == null || minecraft.player == null) {
+            ROOM_ESTIMATOR.reset();
+            RTAudioRoomState.clear();
+            measuredLevel = null;
+            roomAnchor = null;
+            return;
+        }
+
+        Vec3 listener = new Vec3(minecraft.player.getX(), minecraft.player.getEyeY(), minecraft.player.getZ());
+        if (measuredLevel != minecraft.level || roomAnchor == null
+                || listener.subtract(roomAnchor).lengthSquared() >= 9.0) {
+            ROOM_ESTIMATOR.reset();
+            measuredLevel = minecraft.level;
+            roomAnchor = listener;
+        }
+        int interval = Math.max(1, SPZRConfig.ENVIRONMENT_UPDATE_TICKS.get());
+        if (minecraft.player.tickCount % interval == 0) {
+            // 8 x 4 is at most 32 world raycasts per sample batch, spread across ticks.
+            ROOM_ESTIMATOR.sample(MinecraftAcousticWorld.INSTANCE, listener, 8, 4);
+            RTAudioRoomState.publish(ROOM_ESTIMATOR);
+        }
+    }
 
     @SubscribeEvent
     public static void onPlaySound(PlaySoundSourceEvent event) {

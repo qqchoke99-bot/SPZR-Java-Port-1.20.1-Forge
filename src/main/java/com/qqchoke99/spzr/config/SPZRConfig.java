@@ -14,6 +14,7 @@ public final class SPZRConfig {
     public static final ForgeConfigSpec.BooleanValue REVERB;
     public static final ForgeConfigSpec.BooleanValue ECHO;
     public static final ForgeConfigSpec.BooleanValue DOPPLER;
+    public static final ForgeConfigSpec.BooleanValue RT_AUDIO_BETA;
     public static final ForgeConfigSpec.BooleanValue DEBUG_LOGGING;
     public static final ForgeConfigSpec.IntValue OCCLUSION_STRENGTH;
     public static final ForgeConfigSpec.IntValue REVERB_STRENGTH;
@@ -40,6 +41,10 @@ public final class SPZRConfig {
                 .define("echo", true);
         DOPPLER = builder.comment("Enable Doppler pitch shift for moving sound sources.")
                 .define("doppler", false);
+        RT_AUDIO_BETA = builder.comment(
+                        "Experimental diffuse-chord room measurement; uses measured room decay for software reverb. " +
+                        "Extra client-side raycasts are performed at the configured environment update interval.")
+                .define("rtAudioBeta", false);
         DEBUG_LOGGING = builder.comment("Write rate-limited sound/occlusion diagnostics to the log.")
                 .define("debugLogging", true);
         OCCLUSION_STRENGTH = builder.comment("Occlusion attenuation strength, from 0% (off) to 200% (very strong).")

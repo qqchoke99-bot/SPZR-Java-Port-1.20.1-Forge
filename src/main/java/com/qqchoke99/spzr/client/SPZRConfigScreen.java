@@ -16,6 +16,7 @@ public final class SPZRConfigScreen extends Screen {
     private boolean occlusionEnabled;
     private boolean reverbEnabled;
     private boolean echoEnabled;
+    private boolean rtAudioBetaEnabled;
 
     public SPZRConfigScreen(Screen parent) {
         super(Component.literal("Sound Physics Zero Remastered"));
@@ -30,6 +31,7 @@ public final class SPZRConfigScreen extends Screen {
         occlusionEnabled = SPZRConfig.OCCLUSION.get();
         reverbEnabled = SPZRConfig.REVERB.get();
         echoEnabled = SPZRConfig.ECHO.get();
+        rtAudioBetaEnabled = SPZRConfig.RT_AUDIO_BETA.get();
 
         int sliderWidth = Math.min(300, this.width - 40);
         int sliderX = (this.width - sliderWidth) / 2;
@@ -38,8 +40,8 @@ public final class SPZRConfigScreen extends Screen {
         int rightX = this.width / 2 + 4;
         // Fit all controls into the usable height on small Android GUI scales as well
         // as desktop, leaving a dedicated row for each slider and toggle.
-        int sliderStartY = Math.min(Math.max(72, this.height / 2 - 84), this.height - 166);
-        int controlsY = sliderStartY + 89;
+        int sliderStartY = Math.min(Math.max(72, this.height / 2 - 84), this.height - 185);
+        int controlsY = sliderStartY + 80;
 
         this.addRenderableWidget(new PercentSlider(sliderX, sliderStartY, sliderWidth, 20,
                 "Occlusion strength", occlusionStrength, 200, value -> occlusionStrength = value));
@@ -60,11 +62,15 @@ public final class SPZRConfigScreen extends Screen {
             echoEnabled = !echoEnabled;
             button.setMessage(toggleText("Echo", echoEnabled));
         }).bounds(leftX, controlsY + 25, controlWidth, 20).build());
+        this.addRenderableWidget(Button.builder(toggleText("RT Audio (Beta)", rtAudioBetaEnabled), button -> {
+            rtAudioBetaEnabled = !rtAudioBetaEnabled;
+            button.setMessage(toggleText("RT Audio (Beta)", rtAudioBetaEnabled));
+        }).bounds(rightX, controlsY + 25, controlWidth, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("Done"), button -> saveAndClose())
-                .bounds(rightX, controlsY + 25, controlWidth, 20).build());
+                .bounds(leftX, controlsY + 50, controlWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Cancel"), button -> closeWithoutSaving())
-                .bounds(this.width / 2 - 75, this.height - 30, 150, 20).build());
+                .bounds(rightX, controlsY + 50, controlWidth, 20).build());
     }
 
     @Override
@@ -72,7 +78,7 @@ public final class SPZRConfigScreen extends Screen {
         this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font,
-                "No EFX: PCM reverb + delayed-copy echo.",
+                "RT Audio (Beta) measures room decay for PCM reverb.",
                 this.width / 2, 48, 0xA0A0A0);
     }
 
@@ -90,6 +96,7 @@ public final class SPZRConfigScreen extends Screen {
         SPZRConfig.OCCLUSION.set(occlusionEnabled);
         SPZRConfig.REVERB.set(reverbEnabled);
         SPZRConfig.ECHO.set(echoEnabled);
+        SPZRConfig.RT_AUDIO_BETA.set(rtAudioBetaEnabled);
         SPZRConfig.SPEC.save();
         if (reverbNeedsReload && this.minecraft != null) {
             this.minecraft.getSoundManager().reload();
