@@ -31,7 +31,7 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             while IFS= read -r line; do
               echo "::error title=Gradle failure::$line"
-            done < <(grep -E 'error:|What went wrong|Could not|failed|No obfuscation|Unknown option' gradle-build.log | tail -n 5)
+            done < <(grep -E 'error:|What went wrong|Could not|failed|No obfuscation|Unknown option' gradle-build.log | head -n 20)
           fi
           exit "$build_status"
       - uses: actions/upload-artifact@v4
