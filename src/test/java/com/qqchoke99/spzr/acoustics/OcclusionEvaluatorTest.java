@@ -42,6 +42,19 @@ class OcclusionEvaluatorTest {
     }
 
     @Test
+    void zeroAbsorptionStrengthDisablesAttenuationWithoutDisablingTracing() {
+        OcclusionConfig noStrength = new OcclusionConfig(true, false, true, 0.0f, 0.35f,
+                0.35f, 0.25f, 0.9f, 20, 512.0, 4.0f);
+        OcclusionResult result = OcclusionEvaluator.evaluate(new TestWorld(true, true),
+                noStrength, SOUND, ALL_MODES);
+
+        assertTrue(result.evaluated());
+        assertEquals(1.0, result.occlusion(), 1.0e-6);
+        assertEquals(1.0f, result.directGain());
+        assertEquals(1.0f, result.directCutoff());
+    }
+
+    @Test
     void unavailableWorldQueryFailsClosedInsteadOfClaimingClearSound() {
         OcclusionResult result = OcclusionEvaluator.evaluate(new TestWorld(false, false),
                 strictConfig(), SOUND, ALL_MODES);

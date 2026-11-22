@@ -49,6 +49,12 @@ public final class SPZRClientEvents {
         // Channel sources are pooled; reset the previous sound's filter immediately so
         // UI/relative sounds and sounds outside our processing range remain dry.
         OpenALEfxLowPass.setHighFrequencyGain(engine, channel, 1.0f);
+        boolean positionalEffectsEnabled = SPZRConfig.ENABLED.get() && !sound.isRelative();
+        OpenALEfxRoomEffects.setStrengths(engine, channel,
+                positionalEffectsEnabled && SPZRConfig.REVERB.get()
+                        ? SPZRConfig.REVERB_STRENGTH.get() : 0,
+                positionalEffectsEnabled && SPZRConfig.ECHO.get()
+                        ? SPZRConfig.ECHO_STRENGTH.get() : 0);
         long eventNumber = SOUND_EVENTS.incrementAndGet();
         if (SPZRConfig.DEBUG_LOGGING.get() && eventNumber <= 3) {
             LOGGER.info("SPZR sound hook received event {}: category={}, relative={}, source=({}, {}, {})",
@@ -77,7 +83,8 @@ public final class SPZRClientEvents {
                 sound.blockCategory(), sound.ambient(), minecraft.player.isUnderWater(),
                 1.0f, 16.0f);
         OcclusionConfig config = new OcclusionConfig(
-                SPZRConfig.ENABLED.get(), false, false, 2.0f,
+                SPZRConfig.ENABLED.get(), false, false,
+                2.0f * SPZRConfig.OCCLUSION_STRENGTH.get() / 100.0f,
                 0.35f, 0.35f, 0.25f, 0.9f, 20,
                 SPZRConfig.MAX_PROCESSING_DISTANCE.get(), 4.0f);
         OcclusionMode modes = new OcclusionMode(SPZRConfig.OCCLUSION.get(),

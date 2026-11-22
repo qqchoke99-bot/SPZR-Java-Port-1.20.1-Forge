@@ -15,6 +15,9 @@ public final class SPZRConfig {
     public static final ForgeConfigSpec.BooleanValue ECHO;
     public static final ForgeConfigSpec.BooleanValue DOPPLER;
     public static final ForgeConfigSpec.BooleanValue DEBUG_LOGGING;
+    public static final ForgeConfigSpec.IntValue OCCLUSION_STRENGTH;
+    public static final ForgeConfigSpec.IntValue REVERB_STRENGTH;
+    public static final ForgeConfigSpec.IntValue ECHO_STRENGTH;
     public static final ForgeConfigSpec.IntValue ENVIRONMENT_UPDATE_TICKS;
     public static final ForgeConfigSpec.DoubleValue MAX_PROCESSING_DISTANCE;
 
@@ -39,6 +42,12 @@ public final class SPZRConfig {
                 .define("doppler", false);
         DEBUG_LOGGING = builder.comment("Write rate-limited sound/occlusion diagnostics to the log.")
                 .define("debugLogging", true);
+        OCCLUSION_STRENGTH = builder.comment("Occlusion attenuation strength, from 0% (off) to 200% (very strong).")
+                .defineInRange("occlusionStrength", 100, 0, 200);
+        REVERB_STRENGTH = builder.comment("OpenAL EFX reverb intensity, from 0% (off) to 100% (maximum).")
+                .defineInRange("reverbStrength", 25, 0, 100);
+        ECHO_STRENGTH = builder.comment("OpenAL EFX echo intensity, from 0% (off) to 100% (maximum).")
+                .defineInRange("echoStrength", 10, 0, 100);
         ENVIRONMENT_UPDATE_TICKS = builder.comment("Ticks between room/environment measurements.")
                 .defineInRange("environmentUpdateTicks", 10, 1, 100);
         MAX_PROCESSING_DISTANCE = builder.comment("Maximum listener-to-source distance processed.")

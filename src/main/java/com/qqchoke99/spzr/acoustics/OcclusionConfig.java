@@ -20,7 +20,7 @@ public record OcclusionConfig(
     }
 
     public OcclusionConfig {
-        blockAbsorption = clamp(blockAbsorption, 0.1f, 4.0f, 1.0f);
+        blockAbsorption = clamp(blockAbsorption, 0.0f, 4.0f, 1.0f);
         occlusionVolume = clamp(occlusionVolume, 0.0f, 1.0f, 0.35f);
         occlusionVariation = clamp(occlusionVariation, 0.0f, 16.0f, 0.35f);
         nonFullBlockOcclusionFactor = clamp(nonFullBlockOcclusionFactor, 0.0f, 1.0f, 0.25f);
