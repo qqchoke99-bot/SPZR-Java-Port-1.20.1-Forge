@@ -15,8 +15,8 @@ The archive also contains a snapshot of Sound Physics Remastered Java sources, b
 
 1. **Forge project foundation (started):** Forge 1.20.1 / 47.2.0 / Java 17 metadata, mod entry point, and client configuration.
 2. **Portable acoustics model:** translate the SPZR material profiles, ray-based obstruction, room measurements, smoothing, and safe-value constraints into testable Java code without Minecraft dependencies.
-3. **Minecraft world adapter:** sample collision shapes/material properties on the client thread and provide bounded, cached ray queries. Never query a live `ClientLevel` from the audio thread.
-4. **Sound-source integration (initial slice implemented):** Forge's non-streaming and streaming sound-start events now snapshot positional sound data, defer block queries to the Minecraft client thread, and apply the occlusion gain to the source channel. The engine-independent model and client-level collision-shape raycaster are connected. Low-pass target values are calculated, but an actual filter is not yet attached.
+3. **Minecraft world adapter:** sample collision shapes/material properties on the client thread and provide bounded ray queries. Never query a live `ClientLevel` from the audio thread.
+4. **Sound-source integration (initial slice implemented):** Forge's non-streaming and streaming sound-start events snapshot positional sound data, defer block queries to the Minecraft client thread, and apply occlusion gain to the source channel. The engine-independent model and client-level collision-shape raycaster are connected. OpenAL EFX low-pass filters are now attached from Minecraft's serialized sound executor when the runtime advertises `AL_EXT_EFX`.
 5. **Room effects:** implement and verify reverb/echo against the actual Java Edition OpenAL backend. Do not assume the Bedrock custom OpenAL loopback or FMOD master-DSP behavior transfers.
 6. **Doppler, settings, and verification:** add source velocity tracking, controls, diagnostics, and tests for wall counts, apertures, open air, caves, underwater paths, menus, and world changes.
 
