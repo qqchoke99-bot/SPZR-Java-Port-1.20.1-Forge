@@ -34,6 +34,8 @@ jobs:
             done < <(grep -A3 -E 'error:|What went wrong|Could not|failed|No obfuscation|Unknown option' gradle-build.log | head -n 40)
           fi
           exit "$build_status"
+      - name: Verify packaged Mixin refmap
+        run: jar tf build/libs/*.jar | grep -q '^spzr.refmap.json$'
       - uses: actions/upload-artifact@v4
         if: success()
         with:
