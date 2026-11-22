@@ -29,6 +29,15 @@ public final class OpenALEfxRoomEffects {
 
     private OpenALEfxRoomEffects() {}
 
+    /** Must be called from Minecraft's audio executor, where the OpenAL context is current. */
+    public static boolean isEfxAvailableOnAudioThread() {
+        try {
+            return ALC10.alcGetCurrentContext() != 0L && AL10.alIsExtensionPresent("AL_EXT_EFX");
+        } catch (RuntimeException exception) {
+            return false;
+        }
+    }
+
     /**
      * Requests reverb and echo intensities as percentages. Zero detaches that send.
      * Channel sources are pooled, so every sound event explicitly resets or reapplies
@@ -48,7 +57,7 @@ public final class OpenALEfxRoomEffects {
             long context = ALC10.alcGetCurrentContext();
             if (context == 0L) return;
             if (!AL10.alIsExtensionPresent("AL_EXT_EFX")) {
-                warnUnsupportedOnce("OpenAL EFX is unavailable; SPZR reverb and echo are bypassed on this device.");
+                warnUnsupportedOnce("OpenAL EFX is unavailable; SPZR uses its software reflection fallback for reverb and echo.");
                 return;
             }
             if (context != effectContext) {

@@ -50,11 +50,15 @@ public final class SPZRClientEvents {
         // UI/relative sounds and sounds outside our processing range remain dry.
         OpenALEfxLowPass.setHighFrequencyGain(engine, channel, 1.0f);
         boolean positionalEffectsEnabled = SPZRConfig.ENABLED.get() && !sound.isRelative();
-        OpenALEfxRoomEffects.setStrengths(engine, channel,
-                positionalEffectsEnabled && SPZRConfig.REVERB.get()
-                        ? SPZRConfig.REVERB_STRENGTH.get() : 0,
-                positionalEffectsEnabled && SPZRConfig.ECHO.get()
-                        ? SPZRConfig.ECHO_STRENGTH.get() : 0);
+        int reverbStrength = positionalEffectsEnabled && SPZRConfig.REVERB.get()
+                ? SPZRConfig.REVERB_STRENGTH.get() : 0;
+        int echoStrength = positionalEffectsEnabled && SPZRConfig.ECHO.get()
+                ? SPZRConfig.ECHO_STRENGTH.get() : 0;
+        OpenALEfxRoomEffects.setStrengths(engine, channel, reverbStrength, echoStrength);
+        if (positionalEffectsEnabled && !(sound instanceof SoftwareRoomEffects.EffectCopy)
+                && !OpenALEfxRoomEffects.isEfxAvailableOnAudioThread()) {
+            SoftwareRoomEffects.schedule(sound, reverbStrength, echoStrength);
+        }
         long eventNumber = SOUND_EVENTS.incrementAndGet();
         if (SPZRConfig.DEBUG_LOGGING.get() && eventNumber <= 3) {
             LOGGER.info("SPZR sound hook received event {}: category={}, relative={}, source=({}, {}, {})",

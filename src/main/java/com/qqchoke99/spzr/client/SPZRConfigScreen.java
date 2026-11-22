@@ -69,7 +69,7 @@ public final class SPZRConfigScreen extends Screen {
         this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font,
-                "EFX reverb and echo require audio-backend support.",
+                "Without EFX, reverb and echo use a delayed-copy approximation.",
                 this.width / 2, 48, 0xA0A0A0);
     }
 
