@@ -10,15 +10,40 @@ public final class BlockAcoustics {
             "scaffolding", "lily_pad", "cobweb", "torch", "soul_torch", "redstone_torch",
             "ladder", "chain", "pointed_dripstone", "short_grass", "tall_grass", "fern",
             "large_fern", "dead_bush", "wheat", "carrots", "potatoes", "beetroots",
-            "nether_wart", "sugar_cane", "bamboo_sapling", "bamboo", "cocoa", "flowering_azalea_leaves"
+            "nether_wart", "sugar_cane", "cocoa", "flowering_azalea_leaves", "jukebox"
     );
 
     private BlockAcoustics() {}
 
     public static AcousticWorld.MaterialAcoustics forBlock(String path, boolean fluid) {
-        if (fluid) return new AcousticWorld.MaterialAcoustics(0.5f, 0.0f, true);
+        if (fluid) {
+            float absorption = "lava".equals(path) ? 0.75f : 0.25f;
+            float reflectivity = "lava".equals(path) ? 0.50f : 0.75f;
+            return new AcousticWorld.MaterialAcoustics(reflectivity, absorption, true);
+        }
         if (path == null || path.isBlank()) return new AcousticWorld.MaterialAcoustics(0.5f, 1.0f, false);
 
+        if (path.equals("jukebox")) {
+            return new AcousticWorld.MaterialAcoustics(0.4f, 0.0f, false);
+        }
+        if (path.equals("bamboo") || path.equals("bamboo_sapling")) {
+            return new AcousticWorld.MaterialAcoustics(0.5f, 0.1f, false);
+        }
+        if (path.equals("wet_grass") || path.equals("moss_carpet")) {
+            return new AcousticWorld.MaterialAcoustics(0.1f, 0.1f, false);
+        }
+        if (path.equals("grass_block")) {
+            return new AcousticWorld.MaterialAcoustics(0.3f, 1.0f, false);
+        }
+        if (path.equals("large_amethyst_bud") || path.equals("medium_amethyst_bud")
+                || path.equals("small_amethyst_bud")) {
+            return new AcousticWorld.MaterialAcoustics(1.5f, 0.0f, false);
+        }
+        if (path.endsWith("_door") || path.endsWith("_trapdoor")) {
+            return path.startsWith("iron_") || path.startsWith("copper_")
+                    ? new AcousticWorld.MaterialAcoustics(1.25f, 1.0f, false)
+                    : new AcousticWorld.MaterialAcoustics(0.4f, 1.0f, false);
+        }
         if (ZERO_ABSORPTION.contains(path)) {
             return new AcousticWorld.MaterialAcoustics(0.5f, 0.0f, false);
         }

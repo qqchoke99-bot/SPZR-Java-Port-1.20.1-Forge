@@ -78,7 +78,7 @@ public final class SPZRConfigScreen extends Screen {
         this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font,
-                "RT Audio (Beta) measures room decay for PCM reverb.",
+                "RT Audio (Beta): room-aware reverb + air loss.",
                 this.width / 2, 48, 0xA0A0A0);
     }
 

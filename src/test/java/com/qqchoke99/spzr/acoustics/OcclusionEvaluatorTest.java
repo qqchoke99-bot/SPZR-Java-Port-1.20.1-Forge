@@ -17,6 +17,13 @@ class OcclusionEvaluatorTest {
 
         assertEquals(0.1f, glass.absorption());
         assertEquals(1.5f, wool.absorption());
+
+        AcousticWorld.MaterialAcoustics water = BlockAcoustics.forBlock("water", true);
+        AcousticWorld.MaterialAcoustics jukebox = BlockAcoustics.forBlock("jukebox", false);
+        AcousticWorld.MaterialAcoustics door = BlockAcoustics.forBlock("oak_door", false);
+        assertEquals(0.25f, water.absorption());
+        assertEquals(0.0f, jukebox.absorption());
+        assertEquals(1.0f, door.absorption());
     }
 
     @Test

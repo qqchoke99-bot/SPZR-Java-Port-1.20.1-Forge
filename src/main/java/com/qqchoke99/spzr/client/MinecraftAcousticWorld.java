@@ -88,7 +88,15 @@ public final class MinecraftAcousticWorld implements AcousticWorld {
         if (direction == null) return false;
         net.minecraft.core.BlockPos minecraftPos = new net.minecraft.core.BlockPos(
                 position.x(), position.y(), position.z());
-        return level.getBlockState(minecraftPos).isFaceSturdy(level, minecraftPos, direction);
+        BlockState state = level.getBlockState(minecraftPos);
+        // A closed door/trapdoor has a thin but acoustically sealed collision panel.
+        // Minecraft correctly raycasts its VoxelShape, while isFaceSturdy() reports false;
+        // treating that as a partial/non-full block would leak sound through the panel.
+        if (state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock
+                && !state.getValue(net.minecraft.world.level.block.DoorBlock.OPEN)) return true;
+        if (state.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock
+                && !state.getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN)) return true;
+        return state.isFaceSturdy(level, minecraftPos, direction);
     }
 
     private static double distanceToBlockExit(net.minecraft.world.phys.Vec3 point,

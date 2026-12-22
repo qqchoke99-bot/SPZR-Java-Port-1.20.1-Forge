@@ -42,8 +42,9 @@ public final class SPZRConfig {
         DOPPLER = builder.comment("Enable Doppler pitch shift for moving sound sources.")
                 .define("doppler", false);
         RT_AUDIO_BETA = builder.comment(
-                        "Experimental diffuse-chord room measurement; uses measured room decay for software reverb. " +
-                        "Extra client-side raycasts are performed at the configured environment update interval.")
+                        "Experimental diffuse-chord room measurement and distance-based air absorption. " +
+                        "Extra client-side raycasts are bounded and delayed briefly after world entry; air absorption " +
+                        "uses the existing low-pass effect where the audio backend supports it.")
                 .define("rtAudioBeta", false);
         DEBUG_LOGGING = builder.comment("Write rate-limited sound/occlusion diagnostics to the log.")
                 .define("debugLogging", true);

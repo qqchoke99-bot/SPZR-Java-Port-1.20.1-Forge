@@ -4,6 +4,7 @@ import com.mojang.blaze3d.audio.Channel;
 import com.mojang.logging.LogUtils;
 import com.qqchoke99.spzr.SPZRMod;
 import com.qqchoke99.spzr.acoustics.AcousticSound;
+import com.qqchoke99.spzr.acoustics.AirAbsorption;
 import com.qqchoke99.spzr.acoustics.OcclusionConfig;
 import com.qqchoke99.spzr.acoustics.OcclusionEvaluator;
 import com.qqchoke99.spzr.acoustics.OcclusionMode;
@@ -37,6 +38,7 @@ public final class SPZRClientEvents {
     private static final RoomGeometryEstimator ROOM_ESTIMATOR = new RoomGeometryEstimator();
     private static net.minecraft.client.multiplayer.ClientLevel measuredLevel;
     private static Vec3 roomAnchor;
+    private static int worldReadyTick;
 
     private SPZRClientEvents() {}
 
@@ -50,21 +52,27 @@ public final class SPZRClientEvents {
             RTAudioRoomState.clear();
             measuredLevel = null;
             roomAnchor = null;
+            worldReadyTick = 0;
             return;
         }
 
         Vec3 listener = new Vec3(minecraft.player.getX(), minecraft.player.getEyeY(), minecraft.player.getZ());
-        if (measuredLevel != minecraft.level || roomAnchor == null
-                || listener.subtract(roomAnchor).lengthSquared() >= 9.0) {
+        boolean newWorld = measuredLevel != minecraft.level || roomAnchor == null;
+        if (newWorld || listener.subtract(roomAnchor).lengthSquared() >= 9.0) {
             ROOM_ESTIMATOR.reset();
             RTAudioRoomState.clear();
             measuredLevel = minecraft.level;
             roomAnchor = listener;
+            if (newWorld) worldReadyTick = minecraft.player.tickCount;
         }
+        // Let chunk/entity setup settle after join or dimension change before doing even
+        // bounded optional room probes. This feature is experimental and should not worsen
+        // the first moments of world entry on mobile/low-end clients.
+        if (minecraft.player.tickCount - worldReadyTick < 40) return;
         int interval = Math.max(1, SPZRConfig.ENVIRONMENT_UPDATE_TICKS.get());
         if (minecraft.player.tickCount % interval == 0) {
-            // 8 x 4 is at most 32 world raycasts per sample batch, spread across ticks.
-            ROOM_ESTIMATOR.sample(MinecraftAcousticWorld.INSTANCE, listener, 8, 4);
+            // Four diffuse paths with three bounces cap this batch at 12 world raycasts.
+            ROOM_ESTIMATOR.sample(MinecraftAcousticWorld.INSTANCE, listener, 4, 3);
             RTAudioRoomState.publish(ROOM_ESTIMATOR);
         }
     }
@@ -146,10 +154,15 @@ public final class SPZRClientEvents {
         } else {
             channel.setVolume(safeTargetGain);
         }
-        OpenALEfxLowPass.setHighFrequencyGain(engine, channel,
-                SPZRConfig.OCCLUSION_LOWPASS.get() ? result.directCutoff() : 1.0f);
+        float cutoff = SPZRConfig.OCCLUSION_LOWPASS.get() ? result.directCutoff() : 1.0f;
+        if (SPZRConfig.OCCLUSION_LOWPASS.get() && SPZRConfig.RT_AUDIO_BETA.get()) {
+            double pathLength = new Vec3(sound.source().x() - listener.x,
+                    sound.source().y() - listener.y, sound.source().z() - listener.z).length();
+            cutoff = Math.min(cutoff, AirAbsorption.cutoffNormalized(pathLength));
+        }
+        OpenALEfxLowPass.setHighFrequencyGain(engine, channel, cutoff);
         reportDiagnostics(sound, true, result.occlusion(), result.directGain(),
-                result.lowpassCutoff(), result.rayCount());
+                cutoff, result.rayCount());
     }
 
     private static void reportDiagnostics(SoundSnapshot sound, boolean evaluated, double occlusion,

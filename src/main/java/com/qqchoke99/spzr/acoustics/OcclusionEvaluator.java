@@ -70,8 +70,13 @@ public final class OcclusionEvaluator {
                         Vec3 offset = side.scale(variation);
                         best = Math.min(best, trace(world, config, sound.source().add(offset),
                                 sound.listener(), counter));
+                        if (best <= EPSILON) break;
                         best = Math.min(best, trace(world, config, sound.source(),
                                 sound.listener().add(offset), counter));
+                        // The result only distinguishes a clear aperture from an obstructed
+                        // one. Once a clear offset has been found, later probes cannot change
+                        // the result, so stop spending client-thread raycasts here.
+                        if (best <= EPSILON) break;
                     }
                 }
                 // A side ray through an opening reduces obstruction, but never makes a
